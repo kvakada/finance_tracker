@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Finance Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f5f5f7;--card:#fff;--border:#e5e5e5;--text:#1a1a1a;--muted:#888;--surface:#f5f5f7;--accent:#1a1a1a;--accent-fg:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1e;--border:#2c2c2e;--text:#f5f5f5;--muted:#666;--surface:#2c2c2e;--accent:#f5f5f5;--accent-fg:#1a1a1a}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:80px}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 16px 10px;position:sticky;top:0;z-index:20}
+.header h1{font-size:18px;font-weight:700}
+.header p{font-size:12px;color:var(--muted);margin-top:1px}
+.tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--border);scrollbar-width:none;position:sticky;top:57px;z-index:10}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:13px;color:var(--muted);white-space:nowrap;transition:all .15s;font-family:inherit}
+.tab.active{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.content{padding:12px 16px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:10px;border:1px solid var(--border)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border-radius:10px;padding:10px 12px}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:2px}
+.stat-value{font-size:20px;font-weight:700}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.slabel{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.alert{font-size:12px;padding:8px 11px;border-radius:10px;margin-bottom:8px;border-left:3px solid transparent;line-height:1.5}
+.a-danger{border-left-color:#ef4444;background:#fff0f0;color:#7f1d1d}
+.a-warn{border-left-color:#f59e0b;background:#fffbeb;color:#78350f}
+.a-ok{border-left-color:#22c55e;background:#f0fdf4;color:#14532d}
+.a-info{border-left-color:#3b82f6;background:#eff6ff;color:#1e3a8a}
+@media(prefers-color-scheme:dark){.a-danger{background:#3b0000;color:#fca5a5}.a-warn{background:#3b2000;color:#fcd34d}.a-ok{background:#003b10;color:#86efac}.a-info{background:#00103b;color:#93c5fd}}
+.pbar{height:8px;background:var(--surface);border-radius:4px;overflow:hidden;margin:6px 0 3px}
+.pfill{height:100%;border-radius:4px;transition:width .4s}
+.plabel{font-size:11px;color:var(--muted);margin-top:2px}
+.elist{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto}
+.eitem{display:flex;align-items:center;gap:9px;padding:9px 10px;background:var(--surface);border-radius:10px}
+.cdot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.einfo{flex:1;min-width:0}
+.ename{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edate{font-size:11px;color:var(--muted)}
+.eamt{font-size:13px;font-weight:700;white-space:nowrap}
+.bdel{background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:4px 7px;border-radius:6px;opacity:.4;transition:all .15s;font-family:inherit}
+.bdel:hover{opacity:1;color:#ef4444}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.fg input,.fg select{width:100%;font-size:14px;padding:10px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;outline:none}
+.fg input:focus,.fg select:focus{border-color:var(--accent)}
+.full{grid-column:1/-1}
+.flabel{font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.bprim{width:100%;padding:12px;border-radius:10px;border:none;background:var(--accent);color:var(--accent-fg);cursor:pointer;font-size:14px;font-weight:700;margin-top:6px;transition:opacity .15s;font-family:inherit}
+.bprim:hover{opacity:.85}
+.bsec{padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:13px;color:var(--text);transition:background .15s;font-family:inherit}
+.bsec:hover{background:var(--surface)}
+.bdanger{padding:8px 14px;border-radius:10px;border:1px solid #fca5a5;background:#fff0f0;cursor:pointer;font-size:13px;color:#7f1d1d;font-family:inherit}
+.row{display:flex;align-items:center;gap:8px}
+.dvdr{border:none;border-top:1px solid var(--border);margin:12px 0}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:700}
+.t-blue{background:#dbeafe;color:#1e40af}
+.t-amber{background:#fef3c7;color:#92400e}
+.t-gray{background:#f3f4f6;color:#374151}
+.t-purple{background:#ede9fe;color:#5b21b6}
+.t-red{background:#fee2e2;color:#991b1b}
+.t-green{background:#d1fae5;color:#065f46}
+.insight{padding:10px 12px;border-radius:10px;background:var(--surface);font-size:12px;color:var(--muted);margin-bottom:7px;border-left:3px solid var(--border);line-height:1.6}
+.rrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
+.rrow:last-child{border-bottom:none}
+.install-banner{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:none}
+.install-banner.show{display:block}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 Finance Tracker</h1>
+  <p id="hdate"></p>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="content">
+  <div class="install-banner" id="install-banner">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">📲 Install as app</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Add to your home screen for quick access — works offline too.</div>
+    <button class="bprim" id="install-btn" style="margin-top:0">Install app</button>
+  </div>
+  <div id="content"></div>
+</div>
+
+<script>
+const TODAY=new Date();
+document.getElementById('hdate').textContent=TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+const CATS=[
+  {id:'food',label:'Food & Dining',icon:'🍽',bg:'#fef3c7',tc:'#92400e'},
+  {id:'grocery',label:'Groceries',icon:'🛒',bg:'#d1fae5',tc:'#065f46'},
+  {id:'transport',label:'Transport',icon:'🚗',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'shopping',label:'Shopping',icon:'🛍',bg:'#fce7f3',tc:'#831843'},
+  {id:'health',label:'Health & Fitness',icon:'💪',bg:'#d1fae5',tc:'#064e3b'},
+  {id:'entertainment',label:'Entertainment',icon:'🎬',bg:'#ede9fe',tc:'#5b21b6'},
+  {id:'bills',label:'Bills & Utilities',icon:'📄',bg:'#f3f4f6',tc:'#374151'},
+  {id:'travel',label:'Travel',icon:'✈',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'other',label:'Other',icon:'📦',bg:'#fee2e2',tc:'#991b1b'},
+];
+
+const ACCS=[
+  {id:'zolve',    name:'Zolve',         type:'cc',  tag:'t-blue',   limit:3500, closeDay:15,     closeDate:null,       payDate:'2025-04-10'},
+  {id:'discover', name:'Discover',       type:'cc',  tag:'t-amber',  limit:1000, closeDay:16,     closeDate:null,       payDate:'2025-04-13'},
+  {id:'apple',    name:'Apple Card',     type:'cc',  tag:'t-gray',   limit:5500, closeDay:'last', closeDate:null,       payDate:null},
+  {id:'amex_bcp', name:'Amex Blue Cash', type:'cc',  tag:'t-purple', limit:4000, closeDay:null,   closeDate:'2025-05-07',payDate:null},
+  {id:'amex_gold',name:'Amex Gold',      type:'cc',  tag:'t-amber',  limit:null, closeDay:null,   closeDate:'2025-05-24',payDate:null},
+  {id:'loan',     name:'Personal Loan',  type:'loan',tag:'t-red'},
+];
+
+function defData(){return{expenses:[],loan:{balance:0,monthly:0,due:1,apr:0},payments:[],repayments:{}};}
+let D=(()=>{try{return JSON.parse(localStorage.getItem('ftrk')||'null')||defData();}catch(e){return defData();}})();
+function save(){try{localStorage.setItem('ftrk',JSON.stringify(D));}catch(e){}}
+
+let tab='summary';
+
+const fmt=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtDay=d=>d+(d===1?'st':d===2?'nd':d===3?'rd':'th');
+const fmtDate=ds=>new Date(ds+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const daysUntil=d=>d?Math.ceil((d-TODAY)/(864e5)):null;
+
+function closeDate(a){
+  if(a.closeDate)return new Date(a.closeDate+'T12:00');
+  if(a.closeDay==='last')return new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0);
+  let d=new Date(TODAY.getFullYear(),TODAY.getMonth(),a.closeDay);
+  if(d<TODAY)d=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,a.closeDay);
+  return d;
+}
+const payDate=a=>a.payDate?new Date(a.payDate+'T12:00'):null;
+const mexp=id=>(D.expenses||[]).filter(e=>{const d=new Date(e.date+'T12:00');return e.account===id&&d.getFullYear()===TODAY.getFullYear()&&d.getMonth()===TODAY.getMonth();});
+const spent=id=>mexp(id).reduce((s,e)=>s+e.amount,0);
+const ci=id=>CATS.find(c=>c.id===id)||{icon:'📦',bg:'#fee2e2',tc:'#991b1b',label:'Other'};
+
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=
+    [{id:'summary',label:'Summary'},...ACCS.map(a=>({id:a.id,label:a.name})),{id:'planner',label:'Repayment'}]
+    .map(t=>`<button class="tab${t.id===tab?' active':''}" onclick="sw('${t.id}')">${t.label}</button>`).join('');
+}
+function sw(id){tab=id;renderTabs();render();}
+function render(){
+  const fns={summary:rSummary,planner:rPlanner};
+  const a=ACCS.find(x=>x.id===tab);
+  document.getElementById('content').innerHTML=fns[tab]?fns[tab]():a?(a.type==='cc'?rCC(a):rLoan()):'';
+}
+
+function rSummary(){
+  const ccs=ACCS.filter(a=>a.type==='cc');
+  const tot=ccs.reduce((s,a)=>s+spent(a.id),0);
+  const loan=D.loan||{};
+  let al='';
+  ccs.forEach(a=>{
+    const cl=closeDate(a),pd=payDate(a),dc=daysUntil(cl),dp=pd?daysUntil(pd):null;
+    const rep=(D.repayments||{})[a.id];
+    if(rep?.paid){al+=`<div class="alert a-ok">✓ ${a.name} — repaid ${fmt(rep.amount)} on ${fmtDate(rep.date)}</div>`;return;}
+    if(dp!==null&&dp<=5&&dp>=0)al+=`<div class="alert a-danger">⚠ ${a.name} payment due in ${dp===0?'today':dp+' day'+(dp===1?'':'s')} (${pd.toLocaleDateString('en-US',{month:'short',day:'numeric'})})</div>`;
+    else if(dc!==null&&dc<=4&&dc>=0)al+=`<div class="alert a-warn">📅 ${a.name} statement closes in ${dc===0?'today':dc+' day'+(dc===1?'':'s')} — pay before then!</div>`;
+    const s=spent(a.id);
+    if(a.limit&&s/a.limit>0.3)al+=`<div class="alert a-info">💡 ${a.name} at ${Math.round(s/a.limit*100)}% utilization — pay before close to protect your credit score</div>`;
+  });
+  const ld=daysUntil(new Date(TODAY.getFullYear(),TODAY.getMonth(),loan.due||1));
+  if(loan.monthly>0&&ld<=5&&ld>=0)al+=`<div class="alert a-danger">⚠ Loan payment of ${fmt(loan.monthly)} due in ${ld} day${ld===1?'':'s'}</div>`;
+
+  const rows=ccs.map(a=>{
+    const s=spent(a.id),lim=a.limit,pct=lim?Math.min(100,Math.round(s/lim*100)):0;
+    const col=pct>80?'#ef4444':pct>50?'#f59e0b':'#22c55e';
+    const dc=daysUntil(closeDate(a));
+    const rep=(D.repayments||{})[a.id];
+    return `<div style="padding:9px 0;border-bottom:1px solid var(--border)">
+      <div class="row" style="margin-bottom:5px">
+        <span class="tag ${a.tag}">${a.name}</span>
+        <span style="font-size:13px;font-weight:700;flex:1;padding-left:6px">${fmt(s)}${lim?' / '+fmt(lim):''}</span>
+        ${rep?.paid?`<span class="tag t-green">Repaid ✓</span>`:`<span style="font-size:11px;color:var(--muted)">closes ${dc>=0?'in '+dc+'d':'—'}</span>`}
+      </div>
+      ${lim?`<div class="pbar"><div class="pfill" style="width:${pct}%;background:${col}"></div></div><div class="plabel">${pct}% of ${fmt(lim)} used</div>`:`<div class="plabel">No preset limit</div>`}
+    </div>`;
+  }).join('');
+
+  const ct={};
+  (D.expenses||[]).filter(e=>{const d=new Date(e.date+'T12:00');return d.getFullYear()===TODAY.getFullYear()&&d.getMonth()===TODAY.getMonth();}).forEach(e=>ct[e.cat]=(ct[e.cat]||0)+e.amount);
+  const top=Object.entries(ct).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  return`${al}<div class="card"><div class="stat-grid">
+    <div class="stat"><div class="stat-label">CC spent this month</div><div class="stat-value">${fmt(tot)}</div></div>
+    <div class="stat"><div class="stat-label">Loan payment</div><div class="stat-value">${fmt(loan.monthly||0)}</div><div class="stat-sub">due ${fmtDay(loan.due||1)}</div></div>
+    <div class="stat"><div class="stat-label">Total obligations</div><div class="stat-value">${fmt(tot+(loan.monthly||0))}</div></div>
+  </div><div class="slabel">Card balances</div>${rows}</div>
+  <div class="card"><div class="slabel">Top spending this month</div>
+  ${top.length?top.map(([id,amt])=>{const c=ci(id);return`<div class="row" style="margin-bottom:7px"><span style="font-size:17px">${c.icon}</span><span style="font-size:13px;flex:1;color:var(--muted);padding-left:4px">${c.label}</span><span style="font-size:13px;font-weight:700">${fmt(amt)}</span></div>`;}).join(''):'<div style="font-size:13px;color:var(--muted);padding:8px 0">No expenses logged this month yet.</div>'}
+  </div>`;
+}
+
+function rCC(a){
+  const s=spent(a.id),cl=closeDate(a),pd=payDate(a),dc=daysUntil(cl),dp=pd?daysUntil(pd):null,lim=a.limit;
+  const pct=lim?Math.min(100,Math.round(s/lim*100)):0,col=pct>80?'#ef4444':pct>50?'#f59e0b':'#22c55e';
+  const rep=(D.repayments||{})[a.id],exps=mexp(a.id).sort((x,y)=>new Date(y.date)-new Date(x.date));
+  const ct={};exps.forEach(e=>ct[e.cat]=(ct[e.cat]||0)+e.amount);
+  let al='';
+  if(rep?.paid){al=`<div class="alert a-ok">✓ Repaid ${fmt(rep.amount)} on ${fmtDate(rep.date)} — clear until next cycle</div>`;}
+  else{
+    if(dp!==null&&dp<=5&&dp>=0)al+=`<div class="alert a-danger">⚠ Payment due ${dp===0?'today':'in '+dp+' day'+(dp===1?'':'s')} (${pd.toLocaleDateString('en-US',{month:'short',day:'numeric'})})</div>`;
+    if(dc!==null&&dc<=4&&dc>=0)al+=`<div class="alert a-warn">📅 Statement closes in ${dc===0?'today':dc+' day'+(dc===1?'':'s')} — pay before this to keep reported balance low</div>`;
+    if(!al)al=`<div class="alert a-ok">✓ Statement closes ${cl.toLocaleDateString('en-US',{month:'short',day:'numeric'})}${pd?' · Payment due '+pd.toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}</div>`;
+  }
+  const repSec=rep?.paid?`<div class="card"><div class="slabel">This cycle repayment</div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div><div style="font-size:15px;font-weight:700;color:#065f46">${fmt(rep.amount)} repaid</div><div style="font-size:12px;color:var(--muted)">on ${fmtDate(rep.date)}</div></div>
+      <button class="bdanger" onclick="resetRep('${a.id}')">Reset for new cycle</button>
+    </div></div>`
+  :`<div class="card"><div class="slabel">Mark as repaid</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">Paying in full before the closing date reports $0 to credit bureaus — key for your 2026 car loan.</p>
+    <div class="fg">
+      <div class="full"><div class="flabel">Amount paid ($)</div><input type="number" step="0.01" id="ra-${a.id}" value="${s.toFixed(2)}"></div>
+      <div class="full"><div class="flabel">Date paid</div><input type="date" id="rd-${a.id}" value="${TODAY.toISOString().slice(0,10)}"></div>
+      <button class="bprim full" onclick="markPaid('${a.id}')">✓ Mark as repaid</button>
+    </div></div>`;
+
+  return`${al}<div class="card"><div class="stat-grid">
+    <div class="stat"><div class="stat-label">Spent this month</div><div class="stat-value">${fmt(s)}</div></div>
+    <div class="stat"><div class="stat-label">${lim?'Remaining limit':'Balance'}</div><div class="stat-value">${lim?fmt(lim-s):'—'}</div></div>
+  </div>${lim?`<div class="pbar" style="height:9px"><div class="pfill" style="width:${pct}%;background:${col}"></div></div><div class="plabel">${pct}% of ${fmt(lim)} used · ${fmt(lim-s)} available</div>`:''}</div>
+  ${repSec}
+  <div class="card"><div class="slabel">Add expense</div><div class="fg">
+    <div><div class="flabel">Amount ($)</div><input type="number" step="0.01" id="am-${a.id}" placeholder="0.00"></div>
+    <div><div class="flabel">Date</div><input type="date" id="dt-${a.id}" value="${TODAY.toISOString().slice(0,10)}"></div>
+    <div class="full"><div class="flabel">Category</div><select id="ca-${a.id}">${CATS.map(c=>`<option value="${c.id}">${c.icon} ${c.label}</option>`).join('')}</select></div>
+    <div class="full"><div class="flabel">Note (optional)</div><input type="text" id="no-${a.id}" placeholder="e.g. Whole Foods, Uber, Netflix..."></div>
+    <button class="bprim full" onclick="addExp('${a.id}')">+ Add expense</button>
+  </div></div>
+  ${Object.keys(ct).length?`<div class="card"><div class="slabel">By category</div>${Object.entries(ct).sort((a,b)=>b[1]-a[1]).map(([id,amt])=>{const c=ci(id);return`<div class="row" style="margin-bottom:6px"><span style="font-size:16px">${c.icon}</span><span style="font-size:13px;flex:1;color:var(--muted);padding-left:4px">${c.label}</span><span style="font-size:13px;font-weight:700">${fmt(amt)}</span></div>`;}).join('')}</div>`:''}
+  ${exps.length?`<div class="card"><div class="slabel">This month — ${exps.length} expense${exps.length===1?'':'s'}</div><div class="elist">${exps.map(e=>{const c=ci(e.cat);return`<div class="eitem"><div class="cdot" style="background:${c.bg};color:${c.tc}">${c.icon}</div><div class="einfo"><div class="ename">${e.note||c.label}</div><div class="edate">${fmtDate(e.date)}</div></div><div class="eamt">${fmt(e.amount)}</div><button class="bdel" onclick="delExp('${e.id}')">✕</button></div>`;}).join('')}</div></div>`:''}`;
+}
+
+function rLoan(){
+  const l=D.loan||{},bal=l.balance||0,mo=l.monthly||0,apr=l.apr||0;
+  const due=new Date(TODAY.getFullYear(),TODAY.getMonth(),l.due||1);
+  if(due<TODAY)due.setMonth(due.getMonth()+1);
+  const dp=daysUntil(due);
+  const al=mo>0?(dp<=5?`<div class="alert a-danger">⚠ Loan payment of ${fmt(mo)} due in ${dp} day${dp===1?'':'s'}</div>`:`<div class="alert a-ok">✓ Next payment due in ${dp} days (${fmtDay(l.due||1)} of month)</div>`):'';
+  let pm=0,ti=0;
+  if(bal>0&&mo>0){const r=apr/(100*12);if(r===0){pm=Math.ceil(bal/mo);}else{let b=bal,m=0;while(b>0&&m<600){const int=b*r;b-=Math.min(mo-int,b);ti+=int;m++;}pm=m;}}
+  const poff=new Date(TODAY);poff.setMonth(poff.getMonth()+pm);
+  const paid=D.payments||[],tp=paid.reduce((s,p)=>s+p.amount,0);
+  return`${al}<div class="card"><div class="stat-grid">
+    <div class="stat"><div class="stat-label">Balance remaining</div><div class="stat-value">${fmt(bal)}</div></div>
+    <div class="stat"><div class="stat-label">Monthly payment</div><div class="stat-value">${fmt(mo)}</div><div class="stat-sub">due ${fmtDay(l.due||1)}</div></div>
+  </div>${bal>0&&mo>0?`<div class="stat-grid" style="margin-top:0">
+    <div class="stat"><div class="stat-label">Payoff in</div><div class="stat-value">${pm} mo</div><div class="stat-sub">${poff.toLocaleDateString('en-US',{month:'short',year:'numeric'})}</div></div>
+    ${apr>0?`<div class="stat"><div class="stat-label">Total interest left</div><div class="stat-value">${fmt(Math.round(ti*100)/100)}</div></div>`:''}
+  </div>`:''}
+  <div class="dvdr"></div><div class="slabel">Update loan details</div>
+  <div class="fg">
+    <div><div class="flabel">Current balance</div><input type="number" step="0.01" value="${bal||''}" placeholder="0.00" oninput="ul('balance',this.value)"></div>
+    <div><div class="flabel">Monthly payment</div><input type="number" step="0.01" value="${mo||''}" placeholder="0.00" oninput="ul('monthly',this.value)"></div>
+    <div><div class="flabel">APR (%)</div><input type="number" step="0.01" value="${apr||''}" placeholder="e.g. 18.5" oninput="ul('apr',this.value)"></div>
+    <div><div class="flabel">Due day of month</div><input type="number" min="1" max="31" value="${l.due||''}" placeholder="1" oninput="ul('due',this.value)"></div>
+  </div></div>
+  <div class="card"><div class="slabel">Log a repayment</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">Every payment logged automatically reduces your balance. Extra payments above minimum save significantly on interest.</p>
+  <div class="fg">
+    <div><div class="flabel">Amount paid ($)</div><input type="number" step="0.01" id="pa" placeholder="0.00"></div>
+    <div><div class="flabel">Date</div><input type="date" id="pd" value="${TODAY.toISOString().slice(0,10)}"></div>
+    <button class="bprim full" onclick="logPay()">Log payment & reduce balance</button>
+  </div></div>
+  ${paid.length?`<div class="card"><div class="slabel">Payment history</div><div style="font-size:13px;font-weight:700;color:#065f46;margin-bottom:8px">Total paid: ${fmt(tp)}</div>${paid.slice().reverse().slice(0,12).map(p=>`<div class="rrow"><span style="font-size:13px;flex:1">${fmtDate(p.date)}</span><span style="font-size:13px;font-weight:700;color:#065f46">${fmt(p.amount)}</span></div>`).join('')}</div>`:''}`;
+}
+
+function rPlanner(){
+  const ccs=ACCS.filter(a=>a.type==='cc'),loan=D.loan||{};
+  const up=[];
+  ccs.forEach(a=>{
+    const rep=(D.repayments||{})[a.id];
+    if(rep?.paid)return;
+    const cl=closeDate(a),pd=payDate(a),dc=daysUntil(cl);
+    if(dc!==null)up.push({label:`${a.name} statement closes`,days:dc,date:cl,tag:a.tag});
+    if(pd){const dp=daysUntil(pd);up.push({label:`${a.name} payment due`,days:dp,date:pd,tag:a.tag});}
+  });
+  const ld=new Date(TODAY.getFullYear(),TODAY.getMonth(),loan.due||1);
+  if(ld<TODAY)ld.setMonth(ld.getMonth()+1);
+  if(loan.monthly>0)up.push({label:'Personal loan payment',days:daysUntil(ld),date:ld,tag:'t-red'});
+  up.sort((a,b)=>a.days-b.days);
+
+  const ins=[
+    loan.apr>15?'⚡ High-interest loan: every extra dollar paid saves more than investing it. Prioritize clearing this first (avalanche method).':'',
+    '📊 Pay all credit cards IN FULL before each statement closing date — reports $0 to bureaus, keeps utilization low.',
+    '🏦 For your 2026 car loan: keep all CC utilization under 10% and zero missed payments for at least 6 months before applying.',
+    '📅 Never carry a CC balance month to month. Interest accrues daily — credit card APRs (20–30%) far exceed any rewards earned.',
+    '🔄 Once your loan is cleared, redirect that monthly amount into a car down payment fund — you\'re already used to not having it.',
+    '💳 Amex Gold has no preset limit — pay before statement close regardless to keep your account in good standing.',
+    '📈 Your score improves most from: on-time payments (35%), low utilization (30%), account age (15%). You\'re building all three.',
+  ].filter(Boolean);
+
+  return`<div class="card"><div class="slabel">Upcoming deadlines</div>
+  ${up.slice(0,8).map(u=>`<div class="rrow">
+    <span class="tag ${u.tag}" style="min-width:80px;text-align:center;font-size:10px">${u.label.split(' ').slice(0,2).join(' ')}</span>
+    <span style="font-size:12px;flex:1;color:var(--muted);padding-left:6px">${u.label} · ${u.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>
+    <span style="font-size:13px;font-weight:700;color:${u.days<=3?'#ef4444':u.days<=7?'#f59e0b':'var(--text)'}">${u.days<=0?'Today!':u.days+'d'}</span>
+  </div>`).join('')}
+  </div>
+  <div class="card"><div class="slabel">Financial insights</div>${ins.map(i=>`<div class="insight">${i}</div>`).join('')}</div>
+  <div class="card"><div class="slabel">Reset a statement cycle</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">After paying a statement, reset that card to track the new billing cycle fresh.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:7px">${ccs.map(a=>`<button class="bsec" onclick="resetCycle('${a.id}')">${a.name} — new cycle</button>`).join('')}</div>
+  </div>`;
+}
+
+function addExp(id){
+  const am=parseFloat(document.getElementById('am-'+id).value);
+  const dt=document.getElementById('dt-'+id).value;
+  const ca=document.getElementById('ca-'+id).value;
+  const no=(document.getElementById('no-'+id).value||'').trim();
+  if(!am||am<=0||!dt)return;
+  D.expenses.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),account:id,amount:Math.round(am*100)/100,date:dt,cat:ca,note:no});
+  save();render();
+}
+function delExp(id){D.expenses=(D.expenses||[]).filter(e=>e.id!==id);save();render();}
+function markPaid(id){
+  const am=parseFloat(document.getElementById('ra-'+id).value||'0');
+  const dt=document.getElementById('rd-'+id).value;
+  if(!am||!dt)return;
+  if(!D.repayments)D.repayments={};
+  D.repayments[id]={paid:true,amount:Math.round(am*100)/100,date:dt};
+  save();render();
+}
+function resetRep(id){if(D.repayments)delete D.repayments[id];save();render();}
+function resetCycle(id){
+  D.expenses=(D.expenses||[]).filter(e=>{
+    if(e.account!==id)return true;
+    const d=new Date(e.date+'T12:00');
+    return!(d.getFullYear()===TODAY.getFullYear()&&d.getMonth()===TODAY.getMonth());
+  });
+  if(D.repayments)delete D.repayments[id];
+  save();sw(id);
+}
+function ul(f,v){if(!D.loan)D.loan={};D.loan[f]=parseFloat(v)||0;save();if(tab==='loan')render();}
+function logPay(){
+  const am=parseFloat(document.getElementById('pa').value||'0');
+  const dt=document.getElementById('pd').value;
+  if(!am||!dt)return;
+  if(!D.payments)D.payments=[];
+  D.payments.push({amount:Math.round(am*100)/100,date:dt});
+  if(D.loan)D.loan.balance=Math.max(0,Math.round(((D.loan.balance||0)-am)*100)/100);
+  save();render();
+}
+
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click',()=>{
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.then(()=>{deferredPrompt=null;document.getElementById('install-banner').classList.remove('show');});}
+});
+
+// Register service worker
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+
+renderTabs();render();
+</script>
+</body>
+</html>
